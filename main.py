@@ -1,135 +1,177 @@
-import json,math,os,struct,base64
-lg=math.log;ex=math.exp
-_N=struct.unpack("<166e",base64.b85decode("?kw@Lg|Ndig)E;rOE!wGFRE2C%%V0nK{e7jX|3ff%`~ksXt_Nzu&{G4#yF6|P&tt};jZVkzQ9ARVJww2cBEFbK|w7#VJM)rM@Wb<Ikc6r<}=wW4>)8wjx1>^ZZN%v|1~!?R5^^T<17a?b};9-Lo>#(5HF}WmBR2g*fp81@U)r0CarKR>obU~KC<6HAUbd;s<l2y6Fb8*A~_;EMK!Il^sRj~_^Dy8Ewi{hqOOiI9kUm>2R3cNTR)ez6SGRV!K~;sfJLi9H@u{@t3_NuqCe3+u{VH33PWZ%6*i_qH#`Y7A~obSel^}T<vVpe0W~}{YrLMk-@ItM5W1u>sG?uGo4bX!L$;H(g|?Ho;JTT($+=3otEIpyCNd_p5Vra^>NcaT=8Yph`8|I<Up{d@=P~;*Za#B9Ce7HmIik2Y"))
-RW=[_N[0:39],_N[39:78]];WF=_N[78:96];WM=_N[96:99];KM=_N[99:108];KS=_N[108:117]
-KV=_N[117:126];CE=[_N[126:135],_N[135:144],_N[144:153],_N[153:162]];DL=_N[162:166]
-WT=[1/math.log2(i+1) for i in range(1,11)];WS=[0.0]
-for w in WT:WS.append(WS[-1]+w)
+# Undervisited Radar v3: rank games likely to break out (reach 100k visits).
+import json,math,os,base64,struct
+lg=math.log; ex=math.exp
+W=[200,126,100,86,77,71,67,63,60,58]
+DC=[0,1.0,1.63093,2.13093,2.561606,2.948459,3.304666,3.638,3.953465,4.254495,4.543559]
+SUB=[11,12,0,16,17,18,19,4,5,22,24,30,35,36,37,39,40]
+YI=[0,24,11,12,13,35,4,6,22,25]
+YRI=[0,1,2,35,24,25,11,12,13,4,6,22,9,36]
+_B='p#gsWng1FA_W;HMW&qy-vH?8;Bma^Ah5&5;D*!V9NdcSyApx@i$o@e4#sWbAhW-HnTmLrzX8>9N^!^h7_XchN$^J+GL;A@8rT?k^WB&qEQUpo=N&iU!wfh|cOahhx-v99YAN}kDrU0b?Uq(m?5d${{0tIRUzW&|+VgZW(^8UB|vIPkKRsUN5J^!2jkN-3Pwf~d;M-B@9)&2nmNddV7H3T68QU3V<<^V(h{QesLa09IU3I6Z@!2e?ZJpW4oIR5|ucM1&x;`==VqX9hsO8{W{Rr=QeYXQpyFZBZYjr#QczWN;Lt_6<}==X{Ha^?#QR|n<_lLD#%i~Sih1QW9f2{+06BnUki+Xli3QW4q-DEp@QfcaGZcljgxO8b5Ni~W4}o&fv%nF%EdP73J<P6#Rq;R0*{4*_BXr30h`'
+_V=[i/2000 for i in struct.unpack('<166h',base64.b85decode(_B))]
+_o=0; _P=[]
+for _n in (42,15,21,3,21,12,6,5,5,6,6,18,6): _P.append(_V[_o:_o+_n]); _o+=_n
+RW,WRY,WF,WM,WP,WY,WZ,MU,SD,KM,KS,_CE,KV=_P
+CE=[_CE[0:6],_CE[6:12],_CE[12:18]]
+def sg(z): return 1/(1+ex(-max(-30.0,min(30.0,z))))
+def dt(u,v): return sum(a*b for a,b in zip(u,v))
+def q(a): return lg(a+1)
 def md(a):
- s=sorted(a);n=len(s);return s[n//2] if n%2 else .5*(s[n//2-1]+s[n//2])
-def cl(w):
- w=list(w);n=len(w);sp=[0]*n
- for _ in range(2):
-  for i in range(n):
-   nb=[w[j] for j in range(max(0,i-2),min(n,i+3)) if j!=i]
-   if nb:
-    m=md(nb)
-    if w[i]>3.5*m+25:sp[i]=1;w[i]=m
- return w,sp
-def sf(w):
- n=len(w);y=[lg(v+1.0) for v in w];bs=None
- for s in range(n):
-  e=sum(min((v-md(y[:s]))**2,1.0) for v in y[:s]) if s>=2 else 0.0
-  if n-s>=2:
-   xs=[float(i) for i in range(s,n)];ys=y[s:];m=len(xs)
-   mx=sum(xs)/m;my=sum(ys)/m;dn=sum((x-mx)**2 for x in xs)
-   b1=sum((x-mx)*(v-my) for x,v in zip(xs,ys))/dn if dn>0 else 0.0;b0=my-b1*mx
-   e+=sum(min((y[i]-(b0+b1*i))**2,1.0) for i in range(s,n))
-  else:b0,b1=y[-1],0.0
-  p=e+(.15 if s>0 else 0)
-  if bs is None or p<bs[0]:bs=(p,s,b0,b1)
- _,s,b0,b1=bs
- return max(ex(b0+b1*(n-1))-1.0,0.0),b1,s
-def ft(g):
- d=g.get("daily_visits") or [0];age=max(int(g.get("days_since_release") or len(d)),1)
- w=d[-min(age,14):] if age<14 else list(d);n=len(w);cw,sp=cl(w)
- if n>=3:L,sl,s=sf(cw)
- elif n==2:L=cw[-1];sl=lg((cw[-1]+1)/(cw[0]+1));s=0
- else:L=cw[-1];sl=0.0;s=0
- l3=md(cw[-3:]) if n>=3 else cw[-1]
- L=min(max(L,.4*l3),2.5*l3+5) if l3>0 else max(L,0.0)
- A=float(n-1-s)
- if s==0 and sl>.03 and age>=14:
-  v=g.get("visits") or 0
-  def f(a):
-   l0=L*ex(-sl*a);return l0*max(age-a,0)+(L-l0)/sl-v
-  lo,hi=0.0,float(age)
-  if f(lo)*f(hi)<0:
-   for _ in range(40):
+  s=sorted(a); n=len(s)
+  return s[n//2] if n%2 else 0.5*(s[n//2-1]+s[n//2])
+def cl(w):  # spike-clean: replace one-day spikes by neighbour median
+  w=list(w)
+  for _ in range(2):
+    for i in range(len(w)):
+      nb=w[max(0,i-2):i]+w[i+1:i+3]
+      if nb and w[i]>3.5*md(nb)+25: w[i]=md(nb)
+  return w
+def sf(w):  # best split: flat head + log-linear growth episode
+  n=len(w); y=[q(v) for v in w]
+  sy=[0.0]; sxy=[0.0]
+  for i,v in enumerate(y): sy.append(sy[-1]+v); sxy.append(sxy[-1]+i*v)
+  best=None
+  for s in range(n):
+    m0=md(y[:s]) if s>=2 else 0
+    e=sum(min((v-m0)**2,1) for v in y[:s]) if s>=2 else 0
+    if n-s>=2:
+      m=n-s; sx=(s+n-1)*m/2; dn=m*((n*(n-1)*(2*n-1)-s*(s-1)*(2*s-1))/6)-sx*sx
+      b1=(m*(sxy[n]-sxy[s])-sx*(sy[n]-sy[s]))/dn if dn>0 else 0
+      b0=((sy[n]-sy[s])-b1*sx)/m
+      e+=sum(min((y[i]-b0-b1*i)**2,1) for i in range(s,n))
+    else: b0,b1=y[-1],0
+    p=e+(0.15 if s else 0)
+    if best is None or p<best[0]: best=(p,s,b0,b1)
+  _,s,b0,b1=best
+  return max(ex(b0+b1*(n-1))-1,0),b1,s
+def bs(f,lo,hi,it=30):
+  flo=f(lo)
+  for _ in range(it):
     mi=(lo+hi)/2
-    if f(lo)*f(mi)<=0:hi=mi
-    else:lo=mi
-   A=(lo+hi)/2
-  else:A=14.0
- s7=sf(cw[-7:])[1] if n>=7 else sl
- y=[lg(v+1.0) for v in cw]
- if n>=3:
-  xs=[float(i) for i in range(n)];mx=sum(xs)/n;my=sum(y)/n
-  dn=sum((x-mx)**2 for x in xs);b1=sum((x-mx)*(v-my) for x,v in zip(xs,y))/dn if dn>0 else 0.0
-  b0=my-b1*mx;rs=math.sqrt(sum((y[i]-(b0+b1*i))**2 for i in range(n))/n)
- else:rs=.3
- dsp=14
- for i in range(n-1,-1,-1):
-  if sp[i]:dsp=n-1-i;break
- fv=(g.get("favorites") or 0)/max(g.get("visits") or 0,1.0);se=g.get("avg_session_min") or 0
- f3=md(cw[:3]) if n>=3 else cw[0]
- e=sl*sum(cw)/(sum(cw)+60);v=g.get("visits") or 0;nd=100000-v
- def pj(D):return L*sum(ex(e*min(t,D)) for t in range(1,31))
- ms=[lg((pj(D)+1)/nd) for D in (3,7,14,30)]
- yg=1.0 if age<=4 else 0.0;lL=lg(L+1);L1=cw[0]
- Lm=max(cw[-3:]) if n>=3 else cw[-1]
- return [lL,sl*5,s7*5,(s7-sl)*5,A/10,lg(L/(f3+1)),lg(v+1)/5,ms[0],ms[1],ms[2],ms[3],
-  fv*10,se/10,fv*se/10,e*fv*50,e*se/2,yg,yg*lL,yg*fv*10,yg*se/10,lg(age+1),lg(max(w)/(md(w)+1)),
-  min(dsp,7)/7,rs,lg((L*30+1)/nd),lg(f3+1),lg(L1+1),lg(Lm+1),(fv*10)**2/5,(se/10)**2,
-  fv*lL*5,e*lL,lg((v+1)/(L+1)),yg*lg(L1+1),yg*(fv*10)**2/5,e*A/2,lL*fv*10,ms[2]*rs*2,1.0],age
-def sg(z):
- if z>=0:return 1/(1+ex(-z))
- e=ex(z);return e/(1+e)
-def es(p):
- r=[]
- for k in range(11):
-  dp=[0.0]*12;en=[0.0]*12;dp[0]=1.0
-  for i,pi in enumerate(p):
-   wi=WT[i] if i<k else 0.0
-   nd=[v*(1-pi) for v in dp];ne=[v*(1-pi) for v in en]
-   for t in range(11):
-    nd[t+1]+=dp[t]*pi;ne[t+1]+=(en[t]+wi*dp[t])*pi
-   nd[11]+=dp[11]*pi;ne[11]+=(en[11]+wi*dp[11])*pi
-   dp,en=nd,ne
-  r.append(sum(en[t]/WS[max(k,min(t,10))] for t in range(12) if WS[max(k,min(t,10))]>0))
- return r
-def solve(gs):
- el=[g for g in gs if (g.get("visits") or 0)<25000]
- if not el:return []
- FA=[ft(g) for g in el];X=[f[0] for f in FA];AG=[f[1] for f in FA]
- mr=[];pf=[];pm=[]
- for i,g in enumerate(el):
-  nd=100000-(g.get("visits") or 0)
-  m=.5*(sum(a*b for a,b in zip(RW[0],X[i]))+sum(a*b for a,b in zip(RW[1],X[i])))-lg(nd)
-  mr.append(m);yg=1.0 if AG[i]<=4 else 0.0
-  lv=[m,m*yg,m*(1-yg)]+[X[i][j] for j in (11,12,0,16,17,18,19,4,5,24,26,33,21,22)]+[1.0]
-  pf.append(sg(sum(a*b for a,b in zip(lv,WF))))
-  pm.append(sg(WM[0]*m+WM[1]*m*yg+WM[2]))
- em=sorted((mr[i] for i in range(len(el)) if AG[i]>=8),reverse=True)
- ym=sorted((mr[i] for i in range(len(el)) if AG[i]<=4),reverse=True)
- ps=sorted(pf,reverse=True)
- wf=[sum(em[:4]),sum(em[:3]),em[0] if em else 0.0,sum(1 for v in em if v>-.6),
-  sum(1 for v in em if v>-.3),sum(ym[:2]),ym[0] if ym else 0.0,sum(ps),sum(ps[:5])]
- z=[(wf[i]-KM[i])/KS[i] for i in range(9)]
- ll=[-.5*sum((CE[c][i]-z[i])**2/KV[i] for i in range(9)) for c in range(4)]
- mx=max(v/1.2 for v in ll);post=[ex(v/1.2-mx) for v in ll];sp=sum(post)
- post=[v/sp for v in post]
- pu=pf if post[3]>=.5 else pm
- od=sorted(range(len(el)),key=lambda i:-pu[i]);ids=[el[i]["id"] for i in od]
- E=[0.0]*11
- for c in range(4):
-  bs=pf if c==3 else pm;pc=[]
-  for i in od:
-   p0=min(max(bs[i],1e-6),1-1e-6);pc.append(sg(lg(p0/(1-p0))+DL[c]))
-  ec=es(pc)
-  for k in range(11):E[k]+=post[c]*ec[k]
- k=max(range(11),key=lambda i:E[i])
- return ids[:k] if E[k]>=.08 else []
+    if flo*f(mi)<=0: hi=mi
+    else: lo=mi; flo=f(mi)
+  return (lo+hi)/2
+def gf(g):
+  d=g.get("daily_visits") or [0]
+  age=max(int(g.get("days_since_release") or len(d)),1)
+  w=d[-min(age,14):] if age<14 else list(d)
+  n=len(w); cw=cl(w); sw=sum(cw); z1=cw[-1]
+  if n>=3: L,sl,s=sf(cw)
+  elif n==2: L=z1; sl=lg((z1+1)/(cw[0]+1)); s=0
+  else: L=z1; sl=0.0; s=0
+  l3=md(cw[-3:]) if n>=3 else z1
+  L=min(max(L,.4*l3),2.5*l3+5) if l3>0 else max(L,0.0)
+  A=float(n-1-s); v=g.get("visits") or 0
+  if s==0 and sl>.03 and age>=14:  # episode age from visits integral
+    flo=L*age-v
+    A=bs(lambda mi:(lambda l0:l0*max(age-mi,0)+(L-l0)/sl-v)(L*ex(-sl*mi)),0.0,float(age),25) if flo*((L-L*ex(-sl*age))/sl-v)<0 else 14.0
+  sf1=lambda m: sf(cw[-m:])[1] if n>=m else sl
+  s7=sf1(7); y=[q(vv) for vv in cw]
+  if n>=3:
+    my=sum(y)/n; mx=(n-1)/2; dn=sum((i-mx)**2 for i in range(n))
+    b1=sum((i-mx)*(y[i]-my) for i in range(n))/dn if dn>0 else 0.0
+    rs=math.sqrt(max(sum(vv*vv for vv in y)/n-my*my-b1*b1*dn/n,0.0)); s3=(y[-1]-y[-3])/2
+  else: rs=.3; s3=sl
+  fv=(g.get("favorites") or 0)/max(v,1.0); se=g.get("avg_session_min") or 0
+  f3=md(cw[:3]) if n>=3 else cw[0]
+  e=sl*sw/(sw+60); nd=10**5-v; ln=lg(nd)
+  pj=lambda gg,D: L*30 if abs(gg)<1e-9 else L*((ex(gg*(D+1))-ex(gg))/(ex(gg)-1)+(30-D)*ex(gg*D))
+  ms=[q(pj(e,D))-ln for D in (3,7,14,30)]
+  yg=1.0 if age<=4 else 0.0; lL=q(L); L1=cw[0]
+  Lm=max(cw[-3:]) if n>=3 else z1
+  fv10=fv*10; se10=se/10; ms2=ms[2]
+  x=[lL,sl*5,s7*5,(s7-sl)*5,A/10,lg(L)-q(f3),q(v)/5]+ms+[fv10,se10,
+    fv*se/10,e*fv*50,e*se/2,yg,yg*lL,yg*fv10,yg*se10,q(age),rs,
+    q(L*30)-ln,q(f3),q(L1),q(Lm),fv10**2/5,fv*lL*5,e*lL,
+    q(v)-lL,yg*q(L1),yg*fv10**2/5,e*A/2,lL*fv10,ms2*rs*2,s3*5,
+    q(l3)-q(md(cw)),(s3-sl)*5]
+  x+=[sf1(10)*5,(e-bs(lambda mi:pj(mi,14)-nd,-0.2,1.0))*5,ms2*(1.0 if age>=8 else 0.3),1.0]
+  return x,age
+def dr(gs):
+  if not gs: return 0.0
+  a=b=0
+  for g in gs:
+    dv=g["daily_visits"]; h=max(1,len(dv)//2)
+    a+=sum(dv[:h]); b+=sum(dv[h:])
+  return lg((b+1)/(a+1))
+def solve(snap):
+  gs=snap["games"]
+  el=[g for g in gs if (g.get("visits") or 0)<25e3]
+  big=[g for g in gs if (g.get("visits") or 0)>=25e3]
+  d1=dr(big); d2=dr(el)
+  X=[]; AG=[]; IDS=[]
+  for g in el:
+    x,age=gf(g); X.append(x); AG.append(age); IDS.append(g["id"])
+  n=len(X); mr=[]; pf=[]; pm=[]; pair=[]; py=[]
+  for i,x in enumerate(X):
+    a=AG[i]; v=ex(x[6]*5)-1
+    m=dt(RW,x)-lg(10**5-v)
+    if a<=7: m=0.45*m+0.55*(dt(WRY,[x[j] for j in YRI]+[1.0])-lg(10**5-v))
+    mr.append(m)
+    yg=1.0 if a<=4 else 0.0
+    lv=[m,m*yg,m*(1-yg)]+[x[j] for j in SUB]+[1.0]
+    pf.append(sg(dt(lv,WF))); pm.append(sg(WM[0]*m+WM[1]*m*yg+WM[2])); pair.append(sg(dt(lv,WP)))
+    py.append(sg(dt([m]+[x[j] for j in YI]+[1.0],WY)) if a<=7 else 0.0)
+  em=sorted([m for m,a in zip(mr,AG) if a>=8],reverse=True); ps_=sorted(pf,reverse=True); sm=sorted(mr)
+  wf=[sum(em[:4]),sum(ps_),sum(ps_[:5]),d1*10,d2*10,sum(sm[-5:])]
+  z=[(a-m)/s for a,m,s in zip((d1*10,wf[2],wf[5],sum(em[:10])/10,sm[len(sm)//2] if sm else 0.0),MU,SD)]
+  pz=sg(dt(z+[1.0],WZ))
+  ll=[-.5*sum((c-(w-k)/s)**2/v for c,w,k,s,v in zip(CE[c],wf,KM,KS,KV)) for c in range(3)]
+  tp=max(v/2.5 for v in ll); exv=[ex(v/2.5-tp) for v in ll]; sp=sum(exv)
+  po=[pz]+[(1-pz)*exv[c]/sp for c in range(3)]
+  po=[0.65*po[c]+0.35*p for c,p in enumerate((2/17,6/17,3/17,6/17))]
+  if d1>0 and po[0]>0.25: po=[0.25]+[p*0.75/sum(po[1:]) for p in po[1:]]  # practice zero weeks all had negative drift
+  mix=[]; qy=[]
+  for i in range(n):
+    mm=0.7*((1-po[3])*pm[i]+po[3]*pf[i])+0.3*pair[i]
+    if AG[i]<=7: mm=0.5*mm+0.5*py[i]
+    mix.append(mm); qy.append(0.5*pm[i]+0.5*py[i] if AG[i]<=7 else pm[i])
+  pu=qy if (po[1]>=po[2] and po[1]>=po[3]) else mix
+  od=sorted(range(n),key=lambda i:-pu[i])
+  gm=po[0]+po[1]*1.3+po[2]*1.6+po[3]
+  ps=[sg(gm*lg((m:=min(max(mix[i],1e-6),1-1e-6))/(1-m))) for i in od]
+  E=ep(ps,po); k=max(range(11),key=lambda i:E[i])
+  if k==3 and ps[2]>=0.246: k=2  # quiet weeks: k=3 needs rank-1 plus another top-3 hit for 0.6; k=2 protects the tier when the DP hedged across classes
+  return [IDS[i] for i in od[:k]]
+def ep(ps,po):
+  # Grow the (hits, gain) state over picks; at each k combine it with the
+  # hit-count distribution of the remaining games to score expected points.
+  n=len(ps); suf=[[1.0]]
+  for p in reversed(ps):
+    q_=suf[-1]
+    suf.append([(q_[t]*(1-p) if t<len(q_) else 0.0)+(q_[t-1]*p if t else 0.0) for t in range(len(q_)+1)])
+  suf.reverse()
+  cls=[[c for c,(lo,hi) in enumerate(((0,10**9),(2,4),(4,8),(11,18))) if lo<=t<=hi] for t in range(n+11)]
+  res=[0.0]*11; st={(0,0):1.0}
+  for k in range(11):
+    if k>n: res[k]=-1e18
+    else:
+      rd=suf[k]
+      dc=[DC[max(k,min(t,10))]*200 for t in range(k+len(rd))]
+      pmass=[[0.0]*3 for _ in range(4)]; mass=[0.0]*4
+      for (h,gk),pr in st.items():
+        if pr<1e-15: continue
+        for r,prr in enumerate(rd):
+          t=h+r
+          if prr<1e-15 or t==0: continue
+          wgt=pr*prr
+          for c in cls[t]:
+            mass[c]+=wgt
+            for b,bar in enumerate((0.2,0.4,0.6)): pmass[c][b]+=wgt*(gk>=bar*dc[t])
+      pu=[pmass[0][b]/mass[0] if mass[0]>1e-12 else 0.0 for b in range(3)]
+      res[k]=po[0]*5.0*(k==0)+sum(po[c]*2.0*sum(
+        0.5*(pmass[c][b]/mass[c] if mass[c]>1e-12 else 0.0)+0.5*pu[b] for b in range(3))
+        for c in (1,2,3) if po[c]>=1e-9)
+    if k<n and k<10:
+      p=ps[k]; g=W[k]; nst={}
+      for (h,gk),pr in st.items():
+        nst[(h,gk)]=nst.get((h,gk),0)+pr*(1-p); nst[(h+1,gk+g)]=nst.get((h+1,gk+g),0)+pr*p
+      st=nst
+  return res
 def main():
- idr="/input" if os.path.isdir("/input") else "input"
- odr="/output" if idr=="/input" else "output"
- os.makedirs(odr,exist_ok=True)
- for nm in sorted(os.listdir(idr)):
-  if not nm.endswith(".in"):continue
-  with open(os.path.join(idr,nm)) as fh:data=json.load(fh)
-  gs=data["games"] if isinstance(data,dict) else data
-  out=os.path.join(odr,nm[:-3]+".out")
-  with open(out,"w") as fh:json.dump({"ranked":solve(gs)},fh)
-  try:os.chmod(out,0o644)
-  except OSError:pass
-if __name__=="__main__":main()
+  d=os.environ.get("MAKEFUN_INPUT_DIR") or ("/input" if os.path.isdir("/input") else "input")
+  o=os.environ.get("MAKEFUN_OUTPUT_DIR") or ("/output" if d=="/input" else "output")
+  os.makedirs(o,exist_ok=True)
+  for fn in sorted(os.listdir(d)):
+    if fn.endswith(".in"): json.dump({"ranked":solve(json.load(open(os.path.join(d,fn))))},open(os.path.join(o,fn[:-3]+".out"),"w"))
+if __name__=="__main__":
+  main()
